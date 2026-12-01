@@ -1,0 +1,21 @@
+{
+  "name": "beam-ocean-adventure",
+  "version": "1.0.0",
+  "description": "Ocean Adventure interactive game (HTML5 + CSS + JS + Node) with OSC and MIDI output",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "relay": "node tools/relay.js",
+    "osc-monitor": "node tools/osc-monitor.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "optionalDependencies": {
+    "easymidi": "^3.1.0"
+  }
+}

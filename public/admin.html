@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin · Ocean Adventure</title>
+  <link rel="stylesheet" href="css/settings.css">
+  <style>
+    html, body { margin: 0; height: 100%; background: #e9f0fc; }
+    .login { position: fixed; inset: 0; display: grid; place-items: center; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1b2a44; }
+    .login form { background: #fff; padding: 28px 30px; border-radius: 14px; box-shadow: 0 10px 40px rgba(0,30,90,.15); width: min(420px, 90vw); }
+    .login h1 { margin: 0 0 6px; font-size: 20px; }
+    .login p { margin: 0 0 16px; color: #5a6f93; font-size: 13.5px; }
+    .login input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #c4d3ee; border-radius: 8px; font: inherit; }
+    .login button { margin-top: 12px; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: #1765ee; color: #fff; font: 600 15px system-ui; cursor: pointer; }
+    .login .bad { color: #c0392b; font-size: 13px; min-height: 18px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="login" id="login" hidden>
+    <form id="login-form">
+      <h1>Ocean Adventure · Admin</h1>
+      <p>Enter the admin key. It is printed in the server terminal when you run <code>npm start</code>.</p>
+      <input id="key" type="password" placeholder="Admin key" autocomplete="current-password">
+      <button type="submit">Open admin</button>
+      <div class="bad" id="bad"></div>
+    </form>
+  </div>
+  <aside id="settings" class="page" aria-hidden="false"></aside>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Render Blueprint — Ocean Adventure (BEAM)
+# Render dashboard → New → Blueprint → pick this GitHub repo → Apply.
+# You will be asked for ADMIN_KEY (choose your own admin password).
+services:
+  - type: web
+    name: beam-ocean
+    runtime: node
+    plan: free              # use "starter" for events: never sleeps, and can keep settings on a disk (see below)
+    buildCommand: npm ci --omit=optional
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    autoDeploy: true        # every push to GitHub redeploys
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DIRECT_OUTPUT  # cloud: OSC/MIDI are delivered by the venue relay (npm run relay)
+        value: "0"
+      - key: ADMIN_KEY      # admin password for /admin and for the relay
+        sync: false
+    # --- paid plan only: keep admin settings across restarts/deploys -------------
+    # disk:
+    #   name: beam-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # and add under envVars:
+    #   - key: CONFIG_DIR
+    #     value: /var/data
