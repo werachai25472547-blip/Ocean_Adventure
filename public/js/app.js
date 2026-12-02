@@ -391,6 +391,8 @@ function releaseFish() {
   bridge.emit('release_drag', { args: [f(1)], params: { progress: 1 } });
   syncCtx();
   bridge.emit('release_done', { args: [s(state.look.name), s(state.look.char), s(state.look.color || 'original'), s(state.look.emote || 'none'), i(state.score)] });
+  // put this fish into the shared ocean on /mapping
+  bridge.send({ t: 'release', fish: { name: state.look.name, char: state.look.char, color: state.look.color, emote: state.look.emote, emoteOffset: state.look.emoteOffset, score: state.score } });
   requestAnimationFrame(() => { dragFish.style.transform = `translate(${2300}px, ${rel.y - 260}px)`; dragFish.style.opacity = '0'; });
   $('#school').classList.add('away');
   $('#s-release').classList.add('done');

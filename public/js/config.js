@@ -76,6 +76,14 @@ export function defaultConfig() {
       keyboard: 'auto',    // on-screen keyboard on name screen: auto | on | off
       maxName: 12,
     },
+    mapping: {
+      maxFish: 20,         // fish swimming at once on /mapping (newest kept)
+      fishSize: 190,       // fish width in px (1920x1080 stage)
+      speed: 1,            // swim speed multiplier
+      showScore: true,
+      newSeconds: 6,       // how long a newly released fish glows
+      bubbles: true,       // extra rising bubbles
+    },
   };
 }
 

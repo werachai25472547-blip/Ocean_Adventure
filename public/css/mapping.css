@@ -1,0 +1,50 @@
+/* /mapping — projection page: user background + released fish with name and score */
+body.mapping { background: #000; cursor: none; }
+body.mapping.transparent { background: transparent; }
+#mstage { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform: translate(-50%, -50%) scale(var(--ms, 1)); transform-origin: 50% 50%; overflow: hidden; }
+.mbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.transparent .mbg { display: none; }
+#mfish, #mbubbles, #mlabels { position: absolute; inset: 0; }
+#mfish { z-index: 1; }
+#mlabels { z-index: 2; pointer-events: none; }      /* names always on top of every fish */
+
+/* one fish */
+.mfish { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity 1.2s ease; }
+.mfish.out { opacity: 0; }
+.mbody { position: relative; transition: transform .45s ease; }
+.mbody.left { transform: scaleX(-1); }
+.mbody .fish { width: 100%; }
+.mlabel { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity 1.2s ease; display: flex; flex-direction: column; align-items: center; gap: 4px; white-space: nowrap; pointer-events: none; }
+.mname {
+  font-weight: 700; font-size: 40px; line-height: 1; color: #1c61f0; letter-spacing: .5px;
+  text-shadow: 3px 0 #fff, -3px 0 #fff, 0 3px #fff, 0 -3px #fff, 2px 2px #fff, -2px -2px #fff, 2px -2px #fff, -2px 2px #fff, 0 6px 8px rgba(0,50,140,.35);
+}
+.mscore {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px 4px 8px; border-radius: 99px;
+  font-weight: 700; font-size: 28px; line-height: 1; color: #fff;
+  background: linear-gradient(180deg, #4a98ff, #0f5bdc); border: 3px solid #fff;
+  box-shadow: 0 4px 10px rgba(0,50,140,.3); text-shadow: 0 2px 0 rgba(0,40,140,.35);
+}
+.mscore svg { width: 26px; height: 26px; }
+.hide-score .mscore { display: none; }
+
+/* newly released fish */
+.mfish.is-new .mbody::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; background: radial-gradient(circle, rgba(255,250,200,.85) 0, rgba(255,240,160,.45) 35%, rgba(255,255,255,0) 68%);
+  animation: mglow 1.4s ease-in-out infinite alternate; z-index: -1;
+}
+.mlabel.out { opacity: 0; }
+.mlabel.is-new .mscore { background: linear-gradient(180deg, #ffd84a, #ff9d1c); color: #6b3a00; text-shadow: none; }
+.mlabel.is-new .mlabel-in { animation: mbump 1.2s ease-in-out infinite; }
+.mlabel-in { display: flex; flex-direction: column; align-items: center; gap: 4px; transform-origin: 50% 100%; }
+.mnew { font-weight: 700; font-size: 22px; color: #fff; background: #ff5a7a; border: 3px solid #fff; border-radius: 99px; padding: 2px 12px; box-shadow: 0 4px 10px rgba(150,0,40,.3); }
+@keyframes mglow { from { opacity: .55; transform: translate(-50%, -50%) scale(.9); } to { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } }
+@keyframes mbump { 50% { transform: scale(1.1); } }
+
+.mdrop { position: absolute; border-radius: 50%; border: 3px solid rgba(255,255,255,.9); background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), rgba(160,225,255,.35) 60%, rgba(255,255,255,.1)); pointer-events: none; }
+.mbub { position: absolute; bottom: -120px; opacity: .7; animation: rise linear infinite; }
+.mbub img { width: 100%; display: block; animation: sway 3.4s ease-in-out infinite alternate; }
+
+#mstatus { position: fixed; left: 10px; bottom: 10px; font: 12px/1.3 system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.45); padding: 4px 8px; border-radius: 6px; display: none; z-index: 5; }
+.debug #mstatus { display: block; }

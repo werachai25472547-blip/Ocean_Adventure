@@ -1,0 +1,12 @@
+# secrets / local config — never commit
+.admin-key
+config.json
+
+# dependencies (run `npm install`)
+node_modules/
+
+# runtime state
+fish.json
+
+# local recovery / tooling
+.dsh-acl-reports/

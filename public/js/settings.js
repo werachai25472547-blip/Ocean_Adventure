@@ -18,6 +18,7 @@ export class Settings {
       this.renderStatus();
       const n = (bridge.clients.relays || []).length;
       if (n !== this._relayN) { this._relayN = n; if (this.tab === 'test') this.renderBody(); }
+      const oc = this.root.querySelector('#st-ocean'); if (oc) oc.textContent = bridge.clients.oceanCount ?? 0;
     });
     bridge.addEventListener('midi-outputs', () => { if (this.tab === 'connection') this.renderMidiOutputs(); });
     bridge.addEventListener('log', () => { if (this.open && this.tab === 'log' && !this.logPaused) this.renderLog(); });
@@ -276,7 +277,28 @@ export class Settings {
   // ------------------------------------------------------------ game
   renderGame(body) {
     const g = this.config.game;
+    const mp = this.config.mapping;
+    const c = this.bridge.clients || {};
     body.innerHTML = `
+      <section class="st-card">
+        <h3>Mapping page · released fish <a class="st-link" href="/mapping" target="_blank">Open /mapping ↗</a></h3>
+        <p class="st-note"><b id="st-ocean">${c.oceanCount ?? 0}</b> fish released · <b>${c.mappings ?? 0}</b> mapping screen(s) open.
+        TouchDesigner: Web Render TOP → <code>${esc(location.origin)}/mapping</code> (add <code>?bg=0</code> for a transparent background).</p>
+        <div class="st-row">
+          <label class="st-field"><span>Fish on screen (newest kept)</span><input type="number" min="1" max="200" data-k="mapping.maxFish" value="${mp.maxFish}"></label>
+          <label class="st-field"><span>Fish size (px)</span><input type="number" min="80" max="500" step="10" data-k="mapping.fishSize" value="${mp.fishSize}"></label>
+          <label class="st-field"><span>Swim speed (×)</span><input type="number" min="0.2" max="4" step="0.1" data-k="mapping.speed" value="${mp.speed}"></label>
+          <label class="st-field"><span>“NEW!” glow (s)</span><input type="number" min="0" max="60" data-k="mapping.newSeconds" value="${mp.newSeconds}"></label>
+        </div>
+        <div class="st-row">
+          <label class="st-inline"><input type="checkbox" data-k="mapping.showScore" ${mp.showScore ? 'checked' : ''}> show score</label>
+          <label class="st-inline"><input type="checkbox" data-k="mapping.bubbles" ${mp.bubbles ? 'checked' : ''}> extra bubbles</label>
+        </div>
+        <div class="st-row">
+          <button class="st-btn" data-ocean="test">+ Add a test fish</button>
+          <button class="st-btn danger-btn" data-ocean="clear">Clear the ocean</button>
+        </div>
+      </section>
       <section class="st-card">
         <h3>Gameplay</h3>
         <div class="st-row">
@@ -315,6 +337,8 @@ export class Settings {
     this.bindFields(body);
     body.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { this.jump(b.dataset.go); }));
     body.querySelectorAll('[data-ctl]').forEach((b) => (b.onclick = () => this.bridge.send({ t: 'control', action: b.dataset.ctl })));
+    body.querySelector('[data-ocean=test]').onclick = () => this.bridge.send({ t: 'ocean-test' });
+    body.querySelector('[data-ocean=clear]').onclick = () => { if (confirm('Remove every released fish from the mapping page?')) this.bridge.send({ t: 'ocean-clear' }); };
   }
 
 

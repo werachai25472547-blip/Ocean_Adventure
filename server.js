@@ -123,6 +123,42 @@ function setOscInPort(port) {
 }
 if (config && config.osc) setOscInPort(config.osc.inPort);
 
+// ---------------------------------------------------------------- the ocean: released fish (shown on /mapping)
+const FISH_FILE = path.join(CONFIG_DIR, 'fish.json');
+const MAX_STORED = 500;
+const CHAR_IDS = ['goldfish', 'leaf', 'blossom', 'koi', 'puffer', 'shadow'];
+const COLOR_IDS = ['red', 'orange', 'yellow', 'blue', 'green', 'pink', 'purple', 'navy'];
+const EMOTE_IDS = ['crown', 'sailor', 'glasses', 'bow', 'star', 'flower'];
+let ocean = (readJson(FISH_FILE) || []).filter((f) => f && f.id);
+let oceanTimer = null;
+function saveOcean() {
+  clearTimeout(oceanTimer);
+  oceanTimer = setTimeout(() => { try { fs.writeFileSync(FISH_FILE, JSON.stringify(ocean)); } catch (e) {} }, 300);
+}
+const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+function cleanFish(f = {}) {
+  const name = String(f.name || 'Fish').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) || 'Fish';
+  return {
+    id: crypto.randomBytes(6).toString('hex'),
+    name,
+    char: CHAR_IDS.includes(f.char) ? f.char : CHAR_IDS[0],
+    color: COLOR_IDS.includes(f.color) ? f.color : null,
+    emote: EMOTE_IDS.includes(f.emote) ? f.emote : null,
+    emoteOffset: { x: num(f.emoteOffset && f.emoteOffset.x, -0.5, 0.7), y: num(f.emoteOffset && f.emoteOffset.y, -0.5, 0.7) },
+    score: Math.round(num(f.score, 0, 9999)),
+    at: Date.now(),
+  };
+}
+function addFish(f) {
+  const fish = cleanFish(f);
+  ocean.push(fish);
+  if (ocean.length > MAX_STORED) ocean.splice(0, ocean.length - MAX_STORED);
+  saveOcean();
+  toMappings({ t: 'fish-add', fish });
+  clientStats();
+  return fish;
+}
+
 // ---------------------------------------------------------------- self-test (admin)
 const sampleArg = (t) => (t === 'i' ? { type: 'i', value: 7 } : t === 'f' ? { type: 'f', value: 0.5 } : { type: 's', value: 'test' });
 function oscLoopback(routes) {
@@ -200,6 +236,7 @@ const server = http.createServer((req, res) => {
   let p = decodeURIComponent(url.pathname);
   if (p === '/') p = '/index.html';
   if (p === '/admin' || p === '/admin/') p = '/admin.html';
+  if (p === '/mapping' || p === '/mapping/') p = '/mapping.html';
   const file = path.normalize(path.join(ROOT, p));
   if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
   fs.stat(file, (err, st) => {
@@ -216,6 +253,7 @@ const send = (ws, obj) => { if (ws.readyState === 1) ws.send(JSON.stringify(obj)
 function toAll(obj) { for (const c of wss.clients) send(c, obj); }
 function toAdmins(obj) { for (const c of wss.clients) if (c.role === 'admin') send(c, obj); }
 function toPlayers(obj) { for (const c of wss.clients) if (c.role === 'screen') send(c, obj); }
+function toMappings(obj) { for (const c of wss.clients) if (c.role === 'mapping') send(c, obj); }
 function toRelays(obj) { let n = 0; for (const c of wss.clients) if (c.role === 'relay' && c.readyState === 1) { send(c, obj); n++; } return n; }
 function relayList() { return [...wss.clients].filter((c) => c.role === 'relay').map((c) => ({ id: c.id, ...(c.info || {}) })); }
 function allMidiOutputs() {
@@ -227,9 +265,9 @@ function midiInfo() {
   return { available: !!easymidi || relayList().some((r) => r.midi && r.midi.available), outputs: allMidiOutputs(), virtualName: VIRTUAL_NAME, platform: process.platform, direct: DIRECT };
 }
 function clientStats() {
-  let players = 0, admins = 0;
-  for (const c of wss.clients) { if (c.role === 'screen') players++; else if (c.role === 'admin') admins++; }
-  toAdmins({ t: 'clients', players, admins, relays: relayList(), direct: DIRECT });
+  let players = 0, admins = 0, mappings = 0;
+  for (const c of wss.clients) { if (c.role === 'screen') players++; else if (c.role === 'admin') admins++; else if (c.role === 'mapping') mappings++; }
+  toAdmins({ t: 'clients', players, admins, mappings, relays: relayList(), direct: DIRECT, oceanCount: ocean.length });
 }
 const fmtArgs = (args) => args.map((a) => (a && typeof a === 'object' && 'value' in a ? a.value : a)).map((v) => (typeof v === 'string' ? JSON.stringify(v) : typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(3) : String(v))).join(' ');
 
@@ -238,12 +276,13 @@ wss.on('connection', (ws, req) => {
   const wanted = q.get('role');
   const keyOk = isKey(q.get('key'));
   if ((wanted === 'admin' || wanted === 'relay') && !keyOk) { ws.close(4003, 'bad key'); return; }
-  ws.role = wanted === 'admin' || wanted === 'relay' ? wanted : 'screen';
+  ws.role = wanted === 'admin' || wanted === 'relay' ? wanted : wanted === 'mapping' ? 'mapping' : 'screen';
   ws.id = nextId++;
   ws.alive = true;
   ws.on('pong', () => { ws.alive = true; });
   const tag = ws.role === 'screen' ? `screen#${ws.id}` : `${ws.role}#${ws.id}`;
-  send(ws, { t: 'hello', admin: ws.role === 'admin', role: ws.role, id: ws.id, config: ws.role === 'relay' ? config : undefined, midi: midiInfo() });
+  send(ws, { t: 'hello', admin: ws.role === 'admin', role: ws.role, id: ws.id, config: ws.role === 'relay' || ws.role === 'mapping' ? config : undefined, midi: midiInfo() });
+  if (ws.role === 'mapping') send(ws, { t: 'fish-list', fish: ocean });
   clientStats();
 
   ws.on('message', async (raw) => {
@@ -257,8 +296,16 @@ wss.on('connection', (ws, req) => {
         else if (m.t === 'relay-test-result') toAdmins({ t: 'relay-test-result', relay: ws.info ? ws.info.name : String(ws.id), ...m });
         return;
       }
+      // ---- mapping screens only listen
+      if (ws.role === 'mapping') return;
       // ---- game screens + admin
-      if (m.t === 'osc') {
+      if (m.t === 'release') {
+        const now = Date.now();                     // max one fish per screen every 3 s
+        if (ws.role === 'screen' && now - (ws.lastRelease || 0) < 3000) return;
+        ws.lastRelease = now;
+        const fish = addFish(m.fish || {});
+        toAdmins({ t: 'log', kind: 'in', text: `fish released: ${fish.name} (${fish.char}, ${fish.score} pts) · ocean: ${ocean.length}`, from: tag });
+      } else if (m.t === 'osc') {
         deliverOsc(m.address, m.args || []);
         if (ws.role === 'screen') toAdmins({ t: 'log', kind: 'osc', text: `${m.address} ${fmtArgs(m.args || [])}`, from: tag });
       } else if (m.t === 'midi') {
@@ -276,6 +323,13 @@ wss.on('connection', (ws, req) => {
       else if (ws.role !== 'admin') { /* ignore */ }
       else if (m.t === 'control') { toPlayers({ t: 'control', action: m.action, screen: m.screen }); }
       else if (m.t === 'osc-in-port') { setOscInPort(m.port); toRelays({ t: 'config', config }); }
+      else if (m.t === 'ocean-clear') { ocean = []; saveOcean(); toMappings({ t: 'fish-clear' }); clientStats(); }
+      else if (m.t === 'ocean-remove') { ocean = ocean.filter((f) => f.id !== m.id); saveOcean(); toMappings({ t: 'fish-remove', id: m.id }); clientStats(); }
+      else if (m.t === 'ocean-list') { send(ws, { t: 'ocean-list', fish: ocean }); }
+      else if (m.t === 'ocean-test') {
+        const names = ['BEAM', 'Mew', 'PAO', 'Nemo', 'Bubbles', 'Finn', 'Coral', 'Mochi'];
+        addFish({ name: names[Math.floor(Math.random() * names.length)], char: CHAR_IDS[Math.floor(Math.random() * 6)], color: Math.random() < 0.6 ? COLOR_IDS[Math.floor(Math.random() * 8)] : null, emote: Math.random() < 0.6 ? EMOTE_IDS[Math.floor(Math.random() * 6)] : null, score: Math.floor(Math.random() * 60) });
+      }
       else if (m.t === 'relay-test') {
         const n = toRelays({ t: 'test', targets: oscTargets(), port: midiPort() });
         if (!n) send(ws, { t: 'relay-test-result', relay: '', ok: false, detail: 'no relay connected — run “npm run relay” on the venue computer' });
@@ -309,6 +363,7 @@ server.listen(PORT, () => {
   console.log(`  Game:    ${base}`);
   if (!PUBLIC_URL) for (const list of Object.values(os.networkInterfaces())) for (const i of list || []) if (i.family === 'IPv4' && !i.internal) console.log(`           http://${i.address}:${PORT}`);
   console.log(keyFromEnv ? `  Admin:   ${base}/admin   (key = your ADMIN_KEY environment variable)` : `  Admin:   ${base}/admin?key=${ADMIN_KEY}   (keep private)`);
+  console.log(`  Mapping: ${base}/mapping   (released fish: ${ocean.length})`);
   console.log(`  Config:  ${configSource}`);
   console.log(`  Output:  ${DIRECT ? 'direct OSC → ' + oscTargets().map((t) => t.host + ':' + t.port).join(', ') + ' + relays' : 'relays only (DIRECT_OUTPUT=0) — run the relay on the venue computer'}`);
   if (DIRECT) console.log(`  MIDI (Node): ${easymidi ? 'easymidi ready — outputs: ' + (listMidiOutputs().join(', ') || 'none') : 'not installed (Web MIDI in the browser still works)'}`);
